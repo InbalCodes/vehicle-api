@@ -47,8 +47,8 @@ async function attempt(plate: string, { baseUrl, timeoutMs }: ClientOptions): Pr
 }
 
 /**
- * ASSUMPTION: only the success response is documented. 404 and `success: false` as "not found",
- * and 400/422 as "invalid plate", must be checked against the real service once it is up.
+ * Checked against the real service on 27 December 2026: an unknown plate returns 404 with JSON,
+ * and a malformed plate returns 422. `success: false` with 200 was never seen, and is read as "not found".
  */
 function interpret(httpStatus: number, text: string): LookupResult {
   if (httpStatus === 404) return isJson(text) ? { status: "not_found" } : UNAVAILABLE;

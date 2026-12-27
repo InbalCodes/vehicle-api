@@ -9,6 +9,13 @@ const DOCUMENTED = {
   success: true,
   data: { license_plate: "12345678", manufacturer: "Toyota", model: "Corolla", year: 2020, color: "White" },
 };
+// What the real service returned on 27 December 2026.
+const REAL_FOUND = {
+  success: true,
+  data: { license_plate: "12345678", manufacturer: "טויוטה", model: "קורולה", year: 2020, color: "לבן" },
+};
+const REAL_NOT_FOUND = { detail: { success: false, error: "רכב עם מספר 12345678 לא נמצא במאגר" } };
+const REAL_INVALID = { detail: [{ type: "value_error", loc: ["body", "license_plate"], msg: "Value error, מספר רכב חייב להיות 7 או 8 ספרות" }] };
 // What the real service returned on 23-24 December 2026.
 const OUTAGE_PAGE = "<html><head><title>503 Server Error</title></head><body>Error: Server Error</body></html>";
 
@@ -71,11 +78,22 @@ test("found: cleans the plate and returns the vehicle", async (t) => {
 });
 
 test("not found: 404 or success false, without a retry", async (t) => {
-  for (const reply of [json(404, { detail: "Not found" }), json(200, { success: false })]) {
+  for (const reply of [json(404, REAL_NOT_FOUND), json(200, { success: false })]) {
     const { post, plates } = await setup(t, reply);
     assert.deepEqual(await post("/vehicle-lookup", lookup), { http: 200, body: { status: "not_found", vehicle: noVehicle("12345678") } });
     assert.equal(plates.length, 1);
   }
+});
+
+test("found: Hebrew vehicle details arrive unchanged", async (t) => {
+  const { post } = await setup(t, json(200, REAL_FOUND));
+  assert.deepEqual((await post("/vehicle-lookup", lookup)).body, { status: "found", vehicle: REAL_FOUND.data });
+});
+
+test("invalid plate: rejected by the vehicle service, without a retry", async (t) => {
+  const { post, plates } = await setup(t, json(422, REAL_INVALID));
+  assert.equal((await post("/vehicle-lookup", lookup)).body.status, "invalid_plate");
+  assert.equal(plates.length, 1);
 });
 
 test("invalid plate: never reaches the vehicle service", async (t) => {

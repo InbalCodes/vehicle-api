@@ -44,7 +44,7 @@ The first four POST endpoints also accept `conversation_id`. With it, the detail
 
 ## Known limits
 
-- Only the success response of the vehicle service is documented. How `interpret()` in `src/vehicle-client.ts` reads "not found" and "invalid plate" is an assumption, because the service was down while this was built.
+- The vehicle service returns the manufacturer, model and color in Hebrew. The API passes them on unchanged, and the English-speaking agent is instructed to say them in English.
 - A license plate is visible to anyone, so phone and plate are light verification. A real product should add a code by SMS.
 - The attempt limit is per call. A caller can call again and get three more.
 - Saved applications are not deleted automatically. Real customer data would need a retention period.
